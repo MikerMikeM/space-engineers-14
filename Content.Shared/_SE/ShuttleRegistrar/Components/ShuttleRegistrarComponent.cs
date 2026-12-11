@@ -1,5 +1,6 @@
 using Content.Shared.Access;
 using Content.Shared.Roles;
+using Content.Shared.Shuttles.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 
@@ -16,6 +17,22 @@ public sealed partial class ShuttleRegistrarComponent : Component
 
     [DataField]
     public List<ProtoId<AccessLevelPrototype>> NewAccessLevels = [];
+
+    [DataField("iffColorsAccess")]
+    public Dictionary<Color, HashSet<ProtoId<AccessLevelPrototype>>> IFFColorsAccess = new()
+    {
+        [Color.Yellow] = ["Command"],
+        [Color.Red] = ["Security"],
+        [Color.Orchid] = ["Research"],
+        [Color.LightBlue] = ["Medical"],
+        [Color.LimeGreen] = ["Service"],
+        [Color.Chocolate] = ["Salvage"],
+
+        [Color.Firebrick] = ["NuclearOperative", "SyndicateAgent"],
+    };
+
+    [ViewVariables]
+    public static Color IFFDefaultColor => IFFComponent.IFFColor;
 
     [DataField]
     public int MaxShuttleNameLength = 30;

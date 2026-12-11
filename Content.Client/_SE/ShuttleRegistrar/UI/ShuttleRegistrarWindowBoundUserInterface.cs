@@ -19,11 +19,23 @@ public sealed class ShuttleRegistrarWindowBoundUserInterface(EntityUid owner, En
         _window = this.CreateWindow<ShuttleRegistrarWindow>();
 
         _window.OnGridClaim += OnGridClaim;
+        _window.OnShuttleRename += OnShuttleRename;
+        _window.OnIFFColorChange += OnIFFColorChange;
     }
 
     private void OnGridClaim(NetEntity grid, string name)
     {
         SendMessage(new ShuttleRegistrarGridClaimMessage(grid, name));
+    }
+
+    private void OnShuttleRename(string name)
+    {
+        SendMessage(new ShuttleRegistrarShuttleRenameMessage(name));
+    }
+
+    private void OnIFFColorChange(Color iffColor)
+    {
+        SendMessage(new ShuttleRegistrarIFFColorChangeMessage(iffColor));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

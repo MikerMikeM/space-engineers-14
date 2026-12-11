@@ -35,8 +35,22 @@
                     <BoxContainer Orientation="Vertical"
                                   VerticalAlignment="Bottom"
                                   VerticalExpand="True"
+                                  HorizontalExpand="True">
+                        <GridContainer Name="IFFColorChangeContainer"
+                                       Rows="1"
+                                       VerticalExpand="True"
+                                       HorizontalExpand="True" />
+                        <Button Name="IFFColorChangeButton"
+                                VerticalExpand="True"
+                                HorizontalExpand="True"
+                                Text="{Loc 'shuttle-registrar-iff-color-change-button'}"
+                                Disabled="True"
+                                Visible="False" />
+                    </BoxContainer>
+                    <BoxContainer Orientation="Vertical"
+                                  VerticalAlignment="Bottom"
                                   HorizontalExpand="True"
-                                  Margin="0 5 0 1">
+                                  Margin="0 0 0 1">
                         <LineEdit Name="NameLineEdit"
                                   HorizontalExpand="True"
                                   PlaceHolder="{Loc 'shuttle-registrar-name-placeholder'}" />
@@ -45,6 +59,12 @@
                                 HorizontalExpand="True"
                                 Text="{Loc 'shuttle-registrar-register-button'}"
                                 Disabled="True" />
+                        <Button Name="RenameButton"
+                                VerticalExpand="True"
+                                HorizontalExpand="True"
+                                Text="{Loc 'shuttle-registrar-rename-button'}"
+                                Disabled="True"
+                                Visible="False" />
                     </BoxContainer>
                 </BoxContainer>
                 <PanelContainer HorizontalExpand="True" VerticalExpand="True" Margin="2 0 2 0">

@@ -8,13 +8,17 @@ public sealed class ShuttleRegistrarWindowInterfaceState(
     HashSet<NetEntity> grids,
     NavInterfaceState navState,
     bool idPresent,
-    bool canClaim,
-    string? deedShuttleName
+    bool hasDeed,
+    string? deedShuttleName,
+    HashSet<Color> availableIFFColors,
+    Color? currentIFFColor
 ) : BoundUserInterfaceState
 {
     public readonly HashSet<NetEntity> Grids = grids;
     public readonly NavInterfaceState NavState = navState;
     public readonly bool IdPresent = idPresent;
-    public readonly bool CanClaim = canClaim;
+    public readonly bool HasDeed = hasDeed;
     public readonly string? DeedShuttleName = deedShuttleName;
+    public readonly HashSet<Color> AvailableIFFColors = availableIFFColors;
+    public readonly Color? CurrentIFFColor = currentIFFColor;
 }

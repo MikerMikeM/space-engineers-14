@@ -5,11 +5,11 @@ using Content.Server.Popups;
 using Content.Server.Power.Components;
 using Content.Server.Preferences.Managers;
 using Content.Server.Shuttles.Components;
+using Content.Server.Shuttles.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._SE.ShuttleRegistrar.Components;
 using Content.Shared._SE.ShuttleRegistrar.Events;
 using Content.Shared._SE.ShuttleRegistrar.UI;
-using Content.Shared.Access;
 using Content.Shared.Access.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Forensics.Components;
@@ -21,7 +21,6 @@ using Robust.Server.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
 using Robust.Shared.Player;
-using Robust.Shared.Prototypes;
 
 namespace Content.Server._SE.ShuttleRegistrar.Systems;
 
@@ -30,6 +29,8 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private AccessSystem _access = default!;
+    [Dependency] private MetaDataSystem _meta = default!;
+    [Dependency] private ShuttleSystem _shuttle = default!;
     [Dependency] private ItemSlotsSystem _slots = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private ServerStationSystem _station = default!;
@@ -56,6 +57,8 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
             {
                 subs.Event<BoundUIOpenedEvent>(OnUIOpened);
                 subs.Event<ShuttleRegistrarGridClaimMessage>(OnGridClaim);
+                subs.Event<ShuttleRegistrarShuttleRenameMessage>(OnShuttleRename);
+                subs.Event<ShuttleRegistrarIFFColorChangeMessage>(OnIFFColorChange);
             }
         );
     }
@@ -86,24 +89,25 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
         if (args.Actor is not { Valid: true } user)
             return;
 
-        if (!CanClaim(registrar, registrarComp, out var idCard, out var idShuttleName))
+        var idCardUid = _slots.GetItemOrNull(registrar, registrarComp.IdContainerId);
+
+        if (!TryComp<IdCardComponent>(idCardUid, out var idComp)
+            || idCardUid is not { Valid: true } idCard)
         {
             _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-id"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
 
-            if (idCard == null)
-                _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-id"), registrar, user);
-            else
-            {
-                _popup.PopupEntity(
-                    Loc.GetString(
-                        "shuttle-registrar-id-already-deeded",
-                        ("shuttleName", idShuttleName ?? Loc.GetString("shuttle-registrar-unknown-shuttle"))
-                    ),
-                    registrar,
-                    user
-                );
-            }
-
+        if (TryGetShuttle(idCard, out var _, out var idShuttleName, out var _))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(
+                Loc.GetString("shuttle-registrar-id-already-deeded", ("shuttleName", idShuttleName)),
+                registrar,
+                user
+            );
             UpdateUserInterface(registrar, registrarComp);
             return;
         }
@@ -124,8 +128,6 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
             return;
         }
 
-        var shuttleName = NameGenerator.FormatName($"{name} {{1}}");
-
         if (!TryGetEntity(args.Grid, out var gridUid)
             || gridUid.Value is not { Valid: true } grid
             || !GridClaimable(registrar, registrarComp, grid))
@@ -136,26 +138,24 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
             return;
         }
 
-        var station = _station.InitializeNewStation(StationConfig, [grid], shuttleName);
-        var recordsComp = EnsureComp<StationRecordsComponent>(station);
+        var shuttleCode = NameGenerator.FormatName("{1}");
+        var fullName = $"{name} {shuttleCode}";
 
-        var holderComp = EnsureComp<ShuttleDeedHolderComponent>(idCard.Value);
+        var station = _station.InitializeNewStation(StationConfig, [grid], fullName);
+
+        var holderComp = EnsureComp<ShuttleDeedHolderComponent>(idCard);
         holderComp.Shuttle = grid;
+        holderComp.ShuttleName = name;
+        holderComp.ShuttleCode = shuttleCode;
 
         var shuttleComp = EnsureComp<DeededShuttleComponent>(grid);
-        shuttleComp.DeedHolder = idCard.Value;
+        shuttleComp.DeedHolder = idCard;
 
-        if (TryComp<AccessComponent>(idCard.Value, out var accessComp))
-        {
-            List<ProtoId<AccessLevelPrototype>> newAccess =
-            [
-                .. accessComp.Tags,
-                .. registrarComp.NewAccessLevels,
-            ];
-            _access.TrySetTags(idCard.Value, newAccess, accessComp);
-        }
+        if (TryComp<AccessComponent>(idCard, out var accessComp))
+            _access.TrySetTags(idCard, [.. accessComp.Tags, .. registrarComp.NewAccessLevels], accessComp);
 
-        if (TryComp<ActorComponent>(user, out var actorComp))
+        if (TryComp<StationRecordsComponent>(station, out var recordsComp)
+            && TryComp<ActorComponent>(user, out var actorComp))
         {
             var prefs = _preferences.GetPreferences(actorComp.PlayerSession.UserId);
             var profile = prefs.SelectedCharacter;
@@ -170,8 +170,8 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
 
             _records.CreateGeneralRecord(
                 (station, recordsComp),
-                idCard.Value,
-                idCard.Value.Comp.FullName ?? Loc.GetString("generic-unknown-title"),
+                idCard,
+                idComp.FullName ?? Loc.GetString("generic-unknown-title"),
                 profile.Age,
                 profile.Species,
                 profile.Gender,
@@ -183,12 +183,127 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
         }
 
         _audio.PlayPvs(registrarComp.ConfirmSound, registrar);
-        _popup.PopupEntity(Loc.GetString("shuttle-registrar-grid-claimed", ("gridName", shuttleName)), registrar, user);
+        _popup.PopupEntity(Loc.GetString("shuttle-registrar-grid-claimed", ("shuttleName", fullName)), registrar, user);
 
         UpdateUserInterface(registrar, registrarComp);
     }
 
-    private void UpdateUserInterface(EntityUid registrar, ShuttleRegistrarComponent? registrarComp = null)
+    private void OnShuttleRename(
+        EntityUid registrar,
+        ShuttleRegistrarComponent registrarComp,
+        ShuttleRegistrarShuttleRenameMessage args
+    )
+    {
+        if (args.Actor is not { Valid: true } user)
+            return;
+
+        var idCard = _slots.GetItemOrNull(registrar, registrarComp.IdContainerId);
+
+        if (!HasComp<IdCardComponent>(idCard))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-id"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        if (!TryGetShuttle(idCard, out var shuttle, out var _, out var holderComp))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-deed"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        var name = args.Name.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-invalid-name"), registrar, user);
+            return;
+        }
+
+        if (name.Length > registrarComp.MaxShuttleNameLength)
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-too-long-name"), registrar, user);
+            return;
+        }
+
+        var station = _station.GetOwningStation(shuttle.Value);
+
+        if (!Exists(station))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-invalid-shuttle"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        var oldFullName = $"{holderComp.ShuttleName} {holderComp.ShuttleCode}";
+        var fullName = $"{name} {holderComp.ShuttleCode}";
+
+        _station.RenameStation(station.Value, fullName, false);
+        _meta.SetEntityName(shuttle.Value, fullName);
+
+        holderComp.ShuttleName = name;
+
+        _audio.PlayPvs(registrarComp.ConfirmSound, registrar);
+        _popup.PopupEntity(
+            Loc.GetString("shuttle-registrar-shuttle-renamed", ("oldName", oldFullName), ("newName", fullName)),
+            registrar,
+            user
+        );
+
+        UpdateUserInterface(registrar, registrarComp);
+    }
+
+    private void OnIFFColorChange(
+        EntityUid registrar,
+        ShuttleRegistrarComponent registrarComp,
+        ShuttleRegistrarIFFColorChangeMessage args
+    )
+    {
+        if (args.Actor is not { Valid: true } user)
+            return;
+
+        var idCard = _slots.GetItemOrNull(registrar, registrarComp.IdContainerId);
+
+        if (!HasComp<IdCardComponent>(idCard))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-id"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        if (!TryGetShuttle(idCard, out var shuttle, out var _, out var _))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-no-deed"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        if (args.IFFColor != ShuttleRegistrarComponent.IFFDefaultColor
+            && !GetAvailableIFFColors(registrarComp, idCard).Contains(args.IFFColor))
+        {
+            _audio.PlayPvs(registrarComp.ErrorSound, registrar);
+            _popup.PopupEntity(Loc.GetString("shuttle-registrar-iff-not-available"), registrar, user);
+            UpdateUserInterface(registrar, registrarComp);
+            return;
+        }
+
+        _shuttle.SetIFFColor(shuttle.Value, args.IFFColor);
+
+        _audio.PlayPvs(registrarComp.ConfirmSound, registrar);
+        _popup.PopupEntity(Loc.GetString("shuttle-registrar-iff-changed"), registrar, user);
+
+        UpdateUserInterface(registrar, registrarComp);
+    }
+
+    private void UpdateUserInterface(EntityUid registrar, ShuttleRegistrarComponent? registrarComp)
     {
         if (!Resolve(registrar, ref registrarComp)
             || !_userInterface.HasUi(registrar, ShuttleRegistrarUiKey.Key))
@@ -204,46 +319,56 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
             []
         );
 
-        var canClaim = CanClaim(registrar, registrarComp, out var idCard, out var shuttleName);
+        var idCard = _slots.GetItemOrNull(registrar, registrarComp.IdContainerId);
+        var idPresent = Exists(idCard);
+
+        HashSet<Color> availableIFFColors;
+        Color? currentIFFColor;
+
+        if (TryGetShuttle(idCard, out var shuttle, out var shuttleName, out var _))
+        {
+            availableIFFColors = GetAvailableIFFColors(registrarComp, idCard);
+            currentIFFColor = _shuttle.GetIFFColor(shuttle.Value);
+        }
+        else
+        {
+            availableIFFColors = [];
+            currentIFFColor = null;
+        }
+
+        var hasDeed = Exists(shuttle);
 
         var state = new ShuttleRegistrarWindowInterfaceState(
             claimableGrids,
             navState,
-            idCard != null,
-            canClaim,
-            shuttleName
+            idPresent,
+            hasDeed,
+            shuttleName,
+            availableIFFColors,
+            currentIFFColor
         );
 
         _userInterface.SetUiState(registrar, ShuttleRegistrarUiKey.Key, state);
     }
 
-    private bool CanClaim(
-        EntityUid registrar,
-        ShuttleRegistrarComponent registrarComp,
-        [NotNullWhen(true)] out Entity<IdCardComponent>? idCard,
-        out string? shuttleName
+    private bool TryGetShuttle(
+        [NotNullWhen(true)] EntityUid? idCard,
+        [NotNullWhen(true)] out EntityUid? shuttle,
+        [NotNullWhen(true)] out string? shuttleName,
+        [NotNullWhen(true)] out ShuttleDeedHolderComponent? holderComp
     )
     {
-        var idUid = _slots.GetItemOrNull(registrar, registrarComp.IdContainerId);
-
-        if (!TryComp<IdCardComponent>(idUid, out var idComp))
+        if (TryComp(idCard, out holderComp)
+            && Exists(holderComp.Shuttle))
         {
-            idCard = null;
-            shuttleName = null;
-            return false;
+            shuttle = holderComp.Shuttle.Value;
+            shuttleName = MetaData(holderComp.Shuttle.Value).EntityName;
+            return true;
         }
 
-        idCard = (idUid.Value, idComp);
-
-        if (TryComp<ShuttleDeedHolderComponent>(idUid, out var idHolderComp)
-            && Exists(idHolderComp.Shuttle))
-        {
-            shuttleName = MetaData(idHolderComp.Shuttle.Value).EntityName;
-            return false;
-        }
-
+        shuttle = null;
         shuttleName = null;
-        return true;
+        return false;
     }
 
     private bool GridClaimable(
@@ -302,5 +427,30 @@ public sealed partial class ShuttleRegistrarSystem : EntitySystem
         }
 
         return claimableGrids;
+    }
+
+    private HashSet<Color> GetAvailableIFFColors(
+        ShuttleRegistrarComponent registrarComp,
+        EntityUid? idCard
+    )
+    {
+        var colors = new HashSet<Color>();
+
+        if (!TryComp<AccessComponent>(idCard, out var accessComp))
+            return colors;
+
+        foreach (var (color, accessTags) in registrarComp.IFFColorsAccess)
+        {
+            foreach (var access in accessTags)
+            {
+                if (accessComp.Tags.Contains(access))
+                {
+                    colors.Add(color);
+                    break;
+                }
+            }
+        }
+
+        return colors;
     }
 }

@@ -1,0 +1,11 @@
+<Button xmlns="https://spacestation14.io"
+        xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+        MinHeight="24"
+        HorizontalExpand="True"
+        VerticalExpand="True">
+    <PanelContainer Name="ColorPanel" SetHeight="4">
+        <PanelContainer.PanelOverride>
+            <gfx:StyleBoxFlat />
+        </PanelContainer.PanelOverride>
+    </PanelContainer>
+</Button>
