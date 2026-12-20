@@ -116,6 +116,12 @@
               doAfter: 1
             - tool: Welding
               doAfter: 3
+
+        # Unique first step (welding). Plasteel/steel here would match vanilla tables first.
+        - to: TableIndustrialFrame
+          steps:
+            - tool: Welding
+              doAfter: 1
         # _SE end
 
     - node: CounterWoodFrame
@@ -515,4 +521,59 @@
               doAfter: 3
             - tool: Anchoring
               doAfter: 1
-    # _SE start
+
+    - node: TableIndustrialFrame
+      entity: TableFrame
+      edges:
+        - to: TableFrame
+          steps:
+            - tool: Anchoring
+              doAfter: 1
+
+        - to: TableIndustrialReinforced
+          steps:
+            - material: Plasteel
+              amount: 1
+              doAfter: 1
+            - material: Plasteel
+              amount: 1
+              doAfter: 1
+
+        - to: TableIndustrialReinforcedGlass
+          steps:
+            - material: ReinforcedGlass
+              amount: 1
+              doAfter: 1
+            - material: Plasteel
+              amount: 1
+              doAfter: 1
+
+    - node: TableIndustrialReinforced
+      entity: TableIndustrialReinforced
+      edges:
+        - to: TableFrame
+          completed:
+            - !type:SpawnPrototype
+              prototype: SheetPlasteel1
+              amount: 2
+          steps:
+            - tool: Welding
+              doAfter: 3
+            - tool: Anchoring
+              doAfter: 1
+
+    - node: TableIndustrialReinforcedGlass
+      entity: TableIndustrialReinforcedGlass
+      edges:
+        - to: TableFrame
+          completed:
+            - !type:SpawnPrototype
+              prototype: SheetPlasteel1
+              amount: 1
+            - !type:SpawnPrototype
+              prototype: SheetRGlass1
+              amount: 1
+          steps:
+            - tool: Anchoring
+              doAfter: 1
+    # _SE end

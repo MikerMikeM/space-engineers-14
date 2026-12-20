@@ -144,3 +144,107 @@
   - type: Construction
     graph: Table
     node: TablePlasmaGlassReinforced
+
+- type: entity
+  id: TableIndustrialReinforced
+  parent: TableBase
+  name: industrial reinforced table
+  description: A heavy industrial table of dark riveted plating on four metal legs. Extra robust.
+  components:
+  - type: Sprite
+    sprite: _SE/Structures/Furniture/Tables/reinforced.rsi
+  - type: Icon
+    sprite: _SE/Structures/Furniture/Tables/reinforced.rsi
+  - type: Damageable
+    damageModifierSet: PlasteelMod
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 40
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+          params:
+            volume: -6
+      - !type:ChangeConstructionNodeBehavior
+        node: TableFrame
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetPlasteel1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: IconSmooth
+    key: industrialreinforcedtable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ industrialreinforcedtable ]
+      base: state_
+  - type: Construction
+    graph: Table
+    node: TableIndustrialReinforced
+  - type: Bonkable
+    bonkDamage:
+      types:
+        Blunt: 8
+    bonkTime: 3
+
+- type: entity
+  id: TableIndustrialReinforcedGlass
+  parent: TableBase
+  name: industrial reinforced glass table
+  description: A square of industrial armored glass on four metal legs. Extra robust, still not a trampoline.
+  components:
+  - type: Sprite
+    sprite: _SE/Structures/Furniture/Tables/reinforced-glass.rsi
+  - type: Icon
+    sprite: _SE/Structures/Furniture/Tables/reinforced-glass.rsi
+  - type: GlassTable
+    climberDamage:
+      types:
+        Slash: 25
+    tableDamage:
+      types:
+        Blunt: 40
+    tableMassLimit: 120
+  - type: Damageable
+    damageModifierSet: GlassReinforcedMod
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 40
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassBreak
+      - !type:ChangeConstructionNodeBehavior
+        node: TableFrame
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          ShardGlass:
+            min: 1
+            max: 1
+          PartRodMetal1:
+            min: 1
+            max: 1
+          SheetPlasteel1:
+            min: 1
+            max: 1
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: IconSmooth
+    key: industrialreinforcedglasstable
+    states:
+    - !type:CornerSpriteSmoothing
+      mask: [ industrialreinforcedglasstable ]
+      base: state_
+  - type: Construction
+    graph: Table
+    node: TableIndustrialReinforcedGlass
+  - type: FootstepModifier
+    footstepSoundCollection:
+      collection: FootstepTile

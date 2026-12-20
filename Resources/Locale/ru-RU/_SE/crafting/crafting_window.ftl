@@ -10,6 +10,8 @@ recipe-CoffeeTableReinforcedPlasma-name = { ent-CoffeeTableReinforcedPlasma }
 recipe-TableUraniumGlass-name = { ent-TableUraniumGlass }
 recipe-TableReinforcedUraniumGlass-name = { ent-TableReinforcedUraniumGlass }
 recipe-TablePlasmaGlassReinforced-name = { ent-TablePlasmaGlassReinforced }
+recipe-TableIndustrialReinforced-name = { ent-TableIndustrialReinforced }
+recipe-TableIndustrialReinforcedGlass-name = { ent-TableIndustrialReinforcedGlass }
 
 recipe-CoffeeTableWood-desc = { ent-CoffeeTableWood.desc }
 recipe-CoffeeTableSteel-desc = { ent-CoffeeTableSteel.desc }
@@ -23,3 +25,5 @@ recipe-CoffeeTableReinforcedPlasma-desc = { ent-CoffeeTableReinforcedPlasma.desc
 recipe-TableUraniumGlass-desc = { ent-TableUraniumGlass.desc }
 recipe-TableReinforcedUraniumGlass-desc = { ent-TableReinforcedUraniumGlass.desc }
 recipe-TablePlasmaGlassReinforced-desc = { ent-TablePlasmaGlassReinforced.desc }
+recipe-TableIndustrialReinforced-desc = { ent-TableIndustrialReinforced.desc }
+recipe-TableIndustrialReinforcedGlass-desc = { ent-TableIndustrialReinforcedGlass.desc }
