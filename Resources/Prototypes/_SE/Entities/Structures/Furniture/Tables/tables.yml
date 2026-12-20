@@ -148,8 +148,8 @@
 - type: entity
   id: TableIndustrialReinforced
   parent: TableBase
-  name: industrial reinforced table
-  description: A heavy industrial table of dark riveted plating on four metal legs. Extra robust.
+  name: black reinforced table
+  description: A black reinforced table of dark riveted plating on four metal legs. Extra robust.
   components:
   - type: Sprite
     sprite: _SE/Structures/Furniture/Tables/reinforced.rsi
@@ -195,8 +195,8 @@
 - type: entity
   id: TableIndustrialReinforcedGlass
   parent: TableBase
-  name: industrial reinforced glass table
-  description: A square of industrial armored glass on four metal legs. Extra robust, still not a trampoline.
+  name: black reinforced glass table
+  description: A square of black armored glass on four metal legs. Extra robust, still not a trampoline.
   components:
   - type: Sprite
     sprite: _SE/Structures/Furniture/Tables/reinforced-glass.rsi
