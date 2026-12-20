@@ -1,0 +1,12 @@
+- type: entity
+  id: StandardShuttleStation
+  parent:
+  - BaseStation
+  - BaseStationRecords
+  - BaseStationAlertLevels
+  - BaseStationExpeditions
+  - BaseStationAllEventsEligible
+  - BaseStationNanotrasen
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform

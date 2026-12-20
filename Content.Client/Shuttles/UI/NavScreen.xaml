@@ -56,7 +56,14 @@
             Text="{Loc 'shuttle-console-iff-toggle'}"
             TextAlign="Center"
             ToggleMode="True"/>
-        
+
+        <!-- _SE start -->
+        <Button Name="VelocityToggle"
+                Text="{Loc 'shuttle-console-velocity-toggle'}"
+                TextAlign="Center"
+                ToggleMode="True"/>
+        <!-- _SE end -->
+
         <controls:StripeBack MinSize="48 48">
             <Label Text="{Loc 'shuttle-console-nav-legend'}"
                 VerticalExpand="True"

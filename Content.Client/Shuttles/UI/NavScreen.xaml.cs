@@ -35,11 +35,15 @@ public sealed partial class NavScreen : BoxContainer
 
         ArrivalDockToggle.OnToggled += OnArrivalDockTogglePressed;
         ArrivalDockToggle.Pressed = NavRadar.ShowArrivalDocks;
+
+        VelocityToggle.OnToggled += OnVelocityTogglePressed; // _SE
+        VelocityToggle.Pressed = NavRadar.ShowLinearVelocity; // _SE
     }
 
     public void SetShuttle(EntityUid? shuttle)
     {
         _shuttleEntity = shuttle;
+        NavRadar.LinearVelocityEntity = shuttle; // _SE
     }
 
     public void SetConsole(EntityUid? console)
@@ -71,6 +75,14 @@ public sealed partial class NavScreen : BoxContainer
         NavRadar.ShowArrivalDocks ^= true;
         args.Button.Pressed = NavRadar.ShowArrivalDocks;
     }
+
+    // _SE start
+    private void OnVelocityTogglePressed(BaseButton.ButtonEventArgs args)
+    {
+        NavRadar.ShowLinearVelocity ^= true;
+        args.Button.Pressed = NavRadar.ShowLinearVelocity;
+    }
+    // _SE end
 
     public void UpdateState(NavInterfaceState scc)
     {

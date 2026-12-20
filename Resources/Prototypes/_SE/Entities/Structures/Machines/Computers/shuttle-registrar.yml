@@ -1,0 +1,34 @@
+- type: entity
+  parent: BaseComputer
+  id: ComputerShuttleRegistrar
+  name: shuttle registrar console
+  description: Allows to register a self-made shuttle.
+  components:
+  - type: ComputerVisuals
+    stateScreen: eris_control
+    stateKeys: mining_key
+  - type: ShuttleRegistrar
+  - type: ActivatableUI
+    singleUser: true
+    key: enum.ShuttleRegistrarUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.ShuttleRegistrarUiKey.Key:
+        type: ShuttleRegistrarWindowBoundUserInterface
+  - type: ItemSlots
+    slots:
+      id_container:
+        name: shuttle-registrar-id-container
+        ejectSound: /Audio/Machines/id_swipe.ogg
+        insertSound: /Audio/Weapons/Guns/MagIn/batrifle_magin.ogg
+        ejectOnBreak: true
+        swap: true
+        whitelist:
+          components:
+          - IdCard
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      id_container: !type:ContainerSlot
+  - type: Computer
+    board: ShuttleRegistrarComputerCircuitboard

@@ -1,19 +1,15 @@
 using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Content.Server.Administration.Managers;
-using Content.Shared.Administration;
 using Robust.Server.ServerStatus;
-using Robust.Shared.Player;
+
+namespace Content.Server._SE.Administration;
 
 public sealed partial class AdminListEndpoint : EntitySystem
 {
     [Dependency] private IStatusHost _statusHost = default!;
     [Dependency] private IAdminManager _adminManager = default!;
 
-    private const string CommandPath = "/status/admins";
     private const string DefaultRank = "Администратор";
 
     public override void Initialize()
@@ -24,7 +20,7 @@ public sealed partial class AdminListEndpoint : EntitySystem
 
     private async Task<bool> HandleRequest(IStatusHandlerContext context)
     {
-        if (context.RequestMethod != HttpMethod.Get || context.Url.AbsolutePath != CommandPath)
+        if (!context.IsGetLike || context.Url.AbsolutePath != "/status/admins")
             return false;
 
         var admins = _adminManager.ActiveAdmins
@@ -34,14 +30,13 @@ public sealed partial class AdminListEndpoint : EntitySystem
                 return new
                 {
                     name = session.Name,
-                    rank = string.IsNullOrWhiteSpace(data?.Title) ? DefaultRank : data!.Title
+                    rank = string.IsNullOrWhiteSpace(data?.Title)
+                        ? DefaultRank
+                        : data.Title,
                 };
-            })
-            .ToArray();
+            });
 
-        var json = JsonSerializer.Serialize(new { admins });
-
-        await context.RespondAsync(json, HttpStatusCode.OK);
+        await context.RespondJsonAsync(new { admins });
         return true;
     }
 }

@@ -1,0 +1,14 @@
+<PanelContainer xmlns="https://spacestation14.io"
+                HorizontalExpand="True">
+    <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
+        <TextureRect Name="ClassIcon"
+                     SetSize="16 16"
+                     Stretch="KeepAspectCentered"
+                     Margin="6" />
+        <Label Name="NameLabel" HorizontalExpand="True" />
+        <Button Name="SelectButton"
+                Text="{Loc 'shuttle-registrar-select-button'}"
+                MinWidth="120"
+                HorizontalAlignment="Right" />
+    </BoxContainer>
+</PanelContainer>

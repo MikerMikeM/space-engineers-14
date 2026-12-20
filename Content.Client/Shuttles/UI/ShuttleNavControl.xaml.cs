@@ -16,23 +16,24 @@ using Robust.Shared.Physics.Components;
 namespace Content.Client.Shuttles.UI;
 
 [GenerateTypedNameReferences]
-public sealed partial class ShuttleNavControl : BaseShuttleControl
+[Virtual] // _SE
+public partial class ShuttleNavControl : BaseShuttleControl // _SE: Removed sealed
 {
     private readonly SharedMapSystem _maps;
     private readonly SharedShuttleSystem _shuttles;
-    private readonly SharedTransformSystem _transform;
+    protected readonly SharedTransformSystem _transform; // _SE: private < protected
 
     /// <summary>
     /// Used to transform all of the radar objects. Typically is a shuttle console parented to a grid.
     /// </summary>
-    private EntityCoordinates? _coordinates;
+    protected EntityCoordinates? _coordinates; // _SE: private < protected
 
     /// <summary>
     /// Entity of controlling console
     /// </summary>
     private EntityUid? _consoleEntity;
 
-    private Angle? _rotation;
+    protected Angle? _rotation; // _SE: private < protected
 
     private Dictionary<NetEntity, List<DockingPortState>> _docks = new();
 
@@ -41,6 +42,9 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
     public bool ShowCargoDocks { get; set; } = true;
     public bool ShowArrivalDocks { get; set; } = true;
     public bool RotateWithEntity { get; set; } = true;
+
+    public bool ShowLinearVelocity { get; set; } = true; // _SE
+    public EntityUid? LinearVelocityEntity = null; // _SE
 
     /// <summary>
     /// Raised if the user left-clicks on the radar control with the relevant entitycoordinates.
@@ -170,6 +174,31 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
             DrawGrid(handle, ourGridToView, (ourGridId.Value, ourGrid), color);
             DrawDocks(handle, ourGridId.Value, ourGridToView);
         }
+
+        // _SE start
+        if (ShowLinearVelocity
+            && LinearVelocityEntity != null
+            && bodyQuery.TryGetComponent(LinearVelocityEntity.Value, out var velocityBody))
+        {
+            var centerCoords = Vector2.Transform(
+                mapPos.Position,
+                worldToShuttle * shuttleToView
+            );
+            var velocityCoords = Vector2.Transform(
+                mapPos.Position + velocityBody.LinearVelocity,
+                worldToShuttle * shuttleToView
+            );
+
+            // Max when length > 60
+            var velocityPower = Math.Clamp(1 / 60f * velocityBody.LinearVelocity.Length(), 0, 1);
+
+            // Strong - red
+            // Weak - white
+            var velocityColor = new Color(1, 1 - velocityPower, 1 - velocityPower);
+
+            handle.DrawLine(centerCoords, velocityCoords, velocityColor);
+        }
+        // _SE end
 
         // Draw radar position on the station
         const float radarVertRadius = 2f;

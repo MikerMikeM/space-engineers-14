@@ -1,0 +1,10 @@
+- type: entity
+  id: ShuttleRegistrarComputerCircuitboard
+  parent: BaseComputerCircuitboard
+  name: shuttle registrar console computer board
+  description: A computer printed circuit board for a shuttle registrar console.
+  components:
+  - type: Sprite
+    state: cpu_command
+  - type: ComputerBoard
+    prototype: ComputerShuttleRegistrar
